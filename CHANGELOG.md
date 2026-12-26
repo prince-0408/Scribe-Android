@@ -21,6 +21,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish, `R$` for Portuguese), and Swedish krona and Brazilian real were added to the default currency options. Long-pressing the currency key shows the other common symbols, including `$` ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
 - The keyboard stops suggesting a copied image after you paste or dismiss it. Copying the image again brings the suggestion back ([#909](https://github.com/scribe-org/Scribe-Android/pull/909)).
 - Fixed a keyboard crash caused by incomplete local language databases. The keyboard remains usable and prompts users to download language data when the database contains no language data tables ([#899](https://github.com/scribe-org/Scribe-Android/issues/899)).
 - Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
