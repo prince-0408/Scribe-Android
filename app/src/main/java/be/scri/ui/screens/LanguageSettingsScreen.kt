@@ -37,6 +37,8 @@ private data class FunctionalitySettings(
     val onToggleAutoSpaceAfterPunctuation: (Boolean) -> Unit,
     val emojiSuggestionsState: Boolean,
     val onToggleEmojiSuggestions: (Boolean) -> Unit,
+    val quickEmojiBarEnabledState: Boolean,
+    val onToggleQuickEmojiBarEnabled: (Boolean) -> Unit,
     val clipboardEnabledState: Boolean,
     val onToggleClipboardEnabled: (Boolean) -> Unit,
     val togglePopUpOnKeyPress: Boolean,
@@ -142,6 +144,13 @@ fun LanguageSettingsScreen(
         remember {
             mutableStateOf(
                 PreferencesHelper.getIsClipboardEnabled(context),
+            )
+        }
+
+    val quickEmojiBarEnabledState =
+        remember {
+            mutableStateOf(
+                PreferencesHelper.getIsQuickEmojiBarEnabled(context),
             )
         }
 
@@ -260,6 +269,11 @@ fun LanguageSettingsScreen(
             onToggleClipboardEnabled = { isEnabled ->
                 clipboardEnabledState.value = isEnabled
                 PreferencesHelper.setClipboardEnabled(context, isEnabled)
+            },
+            quickEmojiBarEnabledState = quickEmojiBarEnabledState.value,
+            onToggleQuickEmojiBarEnabled = { isEnabled ->
+                quickEmojiBarEnabledState.value = isEnabled
+                PreferencesHelper.setIsQuickEmojiBarEnabled(context, isEnabled)
             },
             togglePopUpOnKeyPress = popupOnKeyPressState.value,
             onTogglePopUpOnKeyPress = { isEnabled ->
@@ -383,6 +397,12 @@ private fun getFunctionalityListData(settings: FunctionalitySettings): List<Scri
                 desc = R.string.i18n_app_settings_keyboard_functionality_auto_suggest_emoji_description,
                 state = settings.emojiSuggestionsState,
                 onToggle = settings.onToggleEmojiSuggestions,
+            ),
+            ScribeItem.SwitchItem(
+                title = R.string.quick_emoji_bar_title,
+                desc = R.string.quick_emoji_bar_description,
+                state = settings.quickEmojiBarEnabledState,
+                onToggle = settings.onToggleQuickEmojiBarEnabled,
             ),
             ScribeItem.SwitchItem(
                 title = R.string.i18n_app_settings_keyboard_functionality_enable_clipboard,

@@ -23,6 +23,7 @@ object PreferencesHelper {
     private const val PERIOD_AND_COMMA = "period_and_comma"
     private const val TRANSLATION_SOURCE = "translation_source"
     private const val EMOJI_SUGGESTIONS = "emoji_suggestions"
+    const val QUICK_EMOJI_BAR_ENABLED = "quick_emoji_bar_enabled"
     private const val DISABLE_ACCENT_CHARACTER = "disable_accent_character"
     private const val WORD_BY_WORD_DELETION = "word_by_word_deletion"
     private const val DEFAULT_CURRENCY = "default_currency"
@@ -453,6 +454,25 @@ object PreferencesHelper {
         val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, MODE_PRIVATE)
         val isEnabled = sharedPref.getBoolean(getLanguageSpecificPreferenceKey(EMOJI_SUGGESTIONS, language), true)
         return isEnabled
+    }
+
+    /**
+     * Retrieves whether the quick emoji strip above the command bar is enabled.
+     */
+    fun getIsQuickEmojiBarEnabled(context: Context): Boolean {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, MODE_PRIVATE)
+        return sharedPref.getBoolean(QUICK_EMOJI_BAR_ENABLED, true)
+    }
+
+    /**
+     * Persists whether the quick emoji strip above the command bar is enabled.
+     */
+    fun setIsQuickEmojiBarEnabled(
+        context: Context,
+        isEnabled: Boolean,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, MODE_PRIVATE)
+        sharedPref.edit { putBoolean(QUICK_EMOJI_BAR_ENABLED, isEnabled) }
     }
 
     /**

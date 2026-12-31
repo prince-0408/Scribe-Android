@@ -72,6 +72,7 @@ class FloatingKeyboardHandler(
             ?.window
             ?.decorView
             ?.requestLayout()
+        ime.updateUI()
     }
 
     fun disableFloatingMode() {
@@ -85,6 +86,7 @@ class FloatingKeyboardHandler(
                 ?.window
                 ?.decorView
                 ?.requestLayout()
+            ime.updateUI()
         }
     }
 

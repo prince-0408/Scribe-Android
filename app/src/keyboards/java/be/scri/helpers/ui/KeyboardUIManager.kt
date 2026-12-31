@@ -49,6 +49,7 @@ import be.scri.helpers.KeyboardLanguageMappingConstants.translatePlaceholder
 import be.scri.helpers.LanguageMappingConstants.getLanguageAlias
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.PreferencesHelper.getIsDarkModeOrNot
+import be.scri.helpers.QuickEmojiBarHelper
 import be.scri.helpers.SHIFT_ON_PERMANENT
 import be.scri.helpers.english.ENInterfaceVariables.ALREADY_PLURAL_MSG
 import be.scri.helpers.getCategoryIconRes
@@ -71,6 +72,11 @@ private const val NORMAL_KEYBOARD_ROW_COUNT = 4
 private const val CONJUGATE_BTN_PAD_HORIZONTAL_DP = 12
 private const val CONJUGATE_BTN_PAD_VERTICAL_DP = 4
 private const val CONJUGATE_BTN_LINE_SPACING_DP = 2f
+private const val QUICK_EMOJI_TEXT_SIZE_SP = 20f
+private const val REMOVE_ROW_TEXT_SIZE_SP = 13f
+private const val REMOVE_ROW_HORIZONTAL_PAD_DP = 12f
+private const val REMOVE_ROW_ICON_SIZE_DP = 16f
+private const val REMOVE_ROW_ICON_GAP_DP = 6f
 
 /**
  * Manages the UI elements and state transitions for the GeneralKeyboardIME.
@@ -124,6 +130,8 @@ class KeyboardUIManager(
 
         fun isNumericKeyboardActive(): Boolean
 
+        fun shouldShowQuickEmojiBar(): Boolean = false
+
         fun getKeyboardWidth(): Int
 
         fun onKeyboardInitialized(keyboard: KeyboardBase)
@@ -175,6 +183,9 @@ class KeyboardUIManager(
     private var isWithinInputSession: Boolean = false
     private var clipboardImageHiddenViews: List<View> = emptyList()
     private var clipboardImageBarVisibility: Int = View.GONE
+    private var lastQuickEmojis: List<String> = emptyList()
+    private var lastQuickEmojiSlotWidth: Int = -1
+    private var lastQuickEmojiDarkMode: Boolean? = null
 
     init {
         setupClickListeners()
@@ -379,6 +390,7 @@ class KeyboardUIManager(
 
         updateButtonVisibility(ScribeState.IDLE, emojiAutoSuggestionEnabled, autoSuggestEmojis)
         updateEmojiSuggestion(ScribeState.IDLE, emojiAutoSuggestionEnabled, autoSuggestEmojis)
+        updateQuickEmojiBar(isUserDarkMode)
         binding.commandBar.setText("")
         disableAutoSuggest(language)
     }
@@ -388,6 +400,7 @@ class KeyboardUIManager(
      * (Translate, Conjugate, Plural).
      */
     private fun setupSelectCommandView(language: String) {
+        binding.quickEmojiBar.visibility = View.GONE
         binding.commandOptionsBar.visibility = if (listener.isNumericKeyboardActive()) View.GONE else View.VISIBLE
         binding.toolbarBar.visibility = View.GONE
 
@@ -653,6 +666,7 @@ class KeyboardUIManager(
         declensionOutput: Map<String, List<DeclensionNode>>? = null,
         currentDeclensionSubNodes: List<DeclensionNode>? = null,
     ) {
+        binding.quickEmojiBar.visibility = View.GONE
         binding.commandOptionsBar.visibility = View.GONE
         binding.toolbarBar.visibility = View.VISIBLE
         val isDarkMode = getIsDarkModeOrNot(context)
@@ -862,6 +876,7 @@ class KeyboardUIManager(
         language: String,
         invalidCommandSource: ScribeState,
     ) {
+        binding.quickEmojiBar.visibility = View.GONE
         binding.commandOptionsBar.visibility = View.GONE
         binding.toolbarBar.visibility = View.VISIBLE
         // Original logic: Invalid state actually uses the toolbarBar layout initially.
@@ -1210,6 +1225,7 @@ class KeyboardUIManager(
         binding.emojiPaletteHolder.visibility = View.VISIBLE
 
         binding.keyboardView.visibility = View.GONE
+        binding.quickEmojiBar.visibility = View.GONE
         binding.commandOptionsBar.visibility = View.GONE
         binding.toolbarBar.visibility = View.GONE
         binding.invalidInfoBar.visibility = View.GONE
@@ -1387,11 +1403,116 @@ class KeyboardUIManager(
         binding.emojiPaletteHolder.visibility = View.GONE
         binding.keyboardView.visibility = View.VISIBLE
         binding.commandOptionsBar.visibility = View.VISIBLE
+        updateQuickEmojiBar(getIsDarkModeOrNot(context))
         binding.toolbarBar.visibility = View.GONE
         binding.invalidInfoBar.visibility = View.GONE
         binding.conjugateGridContainer.visibility = View.GONE
         binding.emojisList.scrollToPosition(0)
         binding.emojiCategoriesStrip.removeAllViews()
+    }
+
+    /**
+     * Resets the horizontal scroll position of the quick emoji strip back to the start.
+     */
+    fun resetQuickEmojiBarScroll() {
+        binding.quickEmojiBar.post {
+            binding.quickEmojiBar.scrollTo(0, 0)
+        }
+    }
+
+    /**
+     * Shows or hides the quick emoji strip above the command bar and populates it with up to 30
+     * recent emojis (padded with defaults when history is short), plus a trailing "Remove row"
+     * button. Each emoji slot is sized to 1/10 of the keyboard width so 10 fit on screen evenly.
+     */
+    fun updateQuickEmojiBar(isDarkMode: Boolean) {
+        if (!listener.shouldShowQuickEmojiBar()) {
+            binding.quickEmojiBar.visibility = View.GONE
+            return
+        }
+
+        val emojis = QuickEmojiBarHelper.resolveQuickEmojis(getRecentEmojis(context))
+        val availableWidth =
+            listener.getKeyboardWidth().takeIf { it > 0 }
+                ?: context.resources.displayMetrics.widthPixels
+        val slotWidth = (availableWidth / QuickEmojiBarHelper.VISIBLE_SLOT_COUNT).coerceAtLeast(1)
+
+        if (
+            emojis != lastQuickEmojis ||
+            slotWidth != lastQuickEmojiSlotWidth ||
+            isDarkMode != lastQuickEmojiDarkMode ||
+            binding.quickEmojiStrip.childCount == 0
+        ) {
+            lastQuickEmojis = emojis
+            lastQuickEmojiSlotWidth = slotWidth
+            lastQuickEmojiDarkMode = isDarkMode
+            binding.quickEmojiStrip.removeAllViews()
+
+            emojis.forEach { emoji ->
+                val emojiView =
+                    TextView(context).apply {
+                        text = emoji
+                        textSize = QUICK_EMOJI_TEXT_SIZE_SP
+                        gravity = Gravity.CENTER
+                        includeFontPadding = false
+                        layoutParams =
+                            LinearLayout.LayoutParams(
+                                slotWidth,
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                            )
+                        background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_selector)
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener {
+                            listener.onEmojiSelected(emoji, replaceKeyword = false)
+                        }
+                    }
+                binding.quickEmojiStrip.addView(emojiView)
+            }
+
+            val textColor = context.scribeColorInt(R.color.scribe_text, dark = isDarkMode)
+            val density = context.resources.displayMetrics.density
+            val horizontalPad = (REMOVE_ROW_HORIZONTAL_PAD_DP * density).toInt()
+            val iconSize = (REMOVE_ROW_ICON_SIZE_DP * density).toInt()
+            val iconGap = (REMOVE_ROW_ICON_GAP_DP * density).toInt()
+            val removeIcon =
+                ContextCompat.getDrawable(context, R.drawable.ic_cross_vector)?.mutate()?.apply {
+                    setTint(textColor)
+                    setBounds(0, 0, iconSize, iconSize)
+                }
+            val removeRowView =
+                TextView(context).apply {
+                    text = context.getString(R.string.remove_row)
+                    textSize = REMOVE_ROW_TEXT_SIZE_SP
+                    setTextColor(textColor)
+                    gravity = Gravity.CENTER_VERTICAL
+                    maxLines = 1
+                    compoundDrawablePadding = iconGap
+                    setCompoundDrawablesRelative(removeIcon, null, null, null)
+                    setPadding(horizontalPad, 0, horizontalPad, 0)
+                    layoutParams =
+                        LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                        )
+                    background = ContextCompat.getDrawable(context, R.drawable.keyboard_key_selector)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        PreferencesHelper.setIsQuickEmojiBarEnabled(context, false)
+                        binding.quickEmojiBar.visibility = View.GONE
+                    }
+                }
+            binding.quickEmojiStrip.addView(removeRowView)
+        }
+
+        binding.quickEmojiBar.setBackgroundColor(
+            ContextCompat.getColor(
+                context,
+                if (isDarkMode) R.color.dark_keyboard_bg_color else R.color.light_keyboard_bg_color,
+            ),
+        )
+        binding.quickEmojiBar.visibility = View.VISIBLE
     }
 
     /**
@@ -1633,6 +1754,7 @@ class KeyboardUIManager(
             }
         binding.clipboardSuggestionChip.text = truncatedText
         binding.clipboardSuggestionChip.visibility = View.VISIBLE
+        binding.quickEmojiBar.visibility = View.GONE
 
         binding.translateBtn.visibility = View.GONE
         binding.conjugateBtn.visibility = View.GONE
@@ -1657,6 +1779,7 @@ class KeyboardUIManager(
         // Replace the suggestions beside the Scribe key for as long as the image is offered.
         if (binding.clipboardImageSuggestion.visibility != View.VISIBLE) {
             clipboardImageBarVisibility = binding.commandOptionsBar.visibility
+            binding.quickEmojiBar.visibility = View.GONE
             clipboardImageHiddenViews =
                 binding.commandOptionsBar.children
                     .filter {
@@ -1709,6 +1832,7 @@ class KeyboardUIManager(
             clipboardImageHiddenViews.forEach { it.visibility = View.VISIBLE }
             clipboardImageHiddenViews = emptyList()
             binding.commandOptionsBar.visibility = clipboardImageBarVisibility
+            updateQuickEmojiBar(getIsDarkModeOrNot(context))
             listener.onClipboardImageSuggestionDismissed()
         }
     }
@@ -1717,6 +1841,7 @@ class KeyboardUIManager(
         hideClipboardImageSuggestion()
         if (binding.clipboardSuggestionChip.visibility == View.VISIBLE) {
             binding.clipboardSuggestionChip.visibility = View.GONE
+            updateQuickEmojiBar(getIsDarkModeOrNot(context))
             binding.translateBtn.visibility = View.VISIBLE
             binding.conjugateBtn.visibility = View.VISIBLE
             binding.pluralBtn.visibility = View.VISIBLE

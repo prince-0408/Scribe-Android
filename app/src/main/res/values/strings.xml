@@ -14,5 +14,8 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <string name="remove_row">Remove row</string>
+    <string name="quick_emoji_bar_title">Quick emoji bar</string>
+    <string name="quick_emoji_bar_description">Show a scrollable row of recent emojis above the command bar on text fields.</string>
 </resources>
 

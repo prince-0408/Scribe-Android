@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Added a scrollable quick emoji bar above the command bar on normal text fields, showing up to 30 recent emojis with a `Remove row` option and a keyboard settings toggle to turn it back on. It stays hidden on search/address bars, email/filter, password/no-suggestion, and numeric fields ([#974](https://github.com/scribe-org/Scribe-Android/issues/974)).
+
 ## Scribe-Android v1.4.0
 
 ### ✨ New Features

@@ -147,6 +147,25 @@ GeneralKeyboardIME.kt
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
+    <!-- Quick/recent emoji strip (scrollable, hidden on search/address bars, email/filter, sensitive, and numeric fields) -->
+    <HorizontalScrollView
+        android:id="@+id/quick_emoji_bar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/quick_emoji_bar_height"
+        android:background="@color/toolbar_background_color"
+        android:overScrollMode="ifContentScrolls"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/quick_emoji_strip"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+
+    </HorizontalScrollView>
+
     <!-- ================================================================================= -->
     <!--  Container for the "IDLE" and "SELECT_COMMAND" state (previously from
     keyboard_view_command_options.xml) -->

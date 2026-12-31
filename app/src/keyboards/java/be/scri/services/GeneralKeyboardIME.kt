@@ -47,6 +47,7 @@ import be.scri.helpers.PreferencesHelper.getIsEmojiSuggestionsEnabled
 import be.scri.helpers.PreferencesHelper.getIsSoundEnabled
 import be.scri.helpers.PreferencesHelper.getIsVibrateEnabled
 import be.scri.helpers.PreferencesHelper.isShowPopupOnKeypressEnabled
+import be.scri.helpers.QuickEmojiBarHelper
 import be.scri.helpers.SHIFT_OFF
 import be.scri.helpers.SHIFT_ON_ONE_CHAR
 import be.scri.helpers.SHIFT_ON_PERMANENT
@@ -509,6 +510,7 @@ abstract class GeneralKeyboardIME(
         autocompletionHandler.clearAutocomplete()
 
         moveToIdleState()
+        uiManager.resetQuickEmojiBarScroll()
 
         val languageAlias = getLanguageAlias(language)
         val hasData = dataHandler.hasLanguageData
@@ -915,6 +917,8 @@ abstract class GeneralKeyboardIME(
                     insertEmoji(emoji, ic, emojiKeywords, emojiMaxKeywordLength)
                 } else {
                     ic.commitText(emoji, 1)
+                    autocompletionHandler.clearAutocomplete()
+                    suggestionHandler.clearAllSuggestionsAndHideButtonUI()
                 }
             }
         }
@@ -928,6 +932,17 @@ abstract class GeneralKeyboardIME(
     override fun getCurrentEnterKeyType(): Int = enterKeyType
 
     override fun isNumericKeyboardActive(): Boolean = isNumericKeyboardActive
+
+    override fun shouldShowQuickEmojiBar(): Boolean =
+        QuickEmojiBarHelper.shouldShowQuickEmojiBar(
+            currentState = currentState,
+            isSearchBar = isSearchBar(),
+            isNumericKeyboardActive = isNumericKeyboardActive,
+            isSensitiveInput = isSensitiveInput,
+            hasLanguageData = dataHandler.hasLanguageData,
+            isQuickEmojiBarEnabled = PreferencesHelper.getIsQuickEmojiBarEnabled(applicationContext),
+            isUnsupportedInputType = QuickEmojiBarHelper.isUnsupportedInputType(currentInputEditorInfo?.inputType ?: 0),
+        )
 
     /**
      * Resolves the XML resource ID for the active keyboard layout.
